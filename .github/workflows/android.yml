@@ -1,0 +1,76 @@
+name: Android ARM64 build
+on:
+  push:
+    branches: [android-port]
+    paths: ['android/**', 'src/**', 'CMakeLists.txt', 'title.json', 'snesrecomp', 'recomp-ui', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Check pinned sources and build script
+        run: |
+          python3 -m py_compile android/build_native.py
+          python3 -m json.tool android/sources.json >/dev/null
+          test -f snesrecomp/tools/build_android.py
+          test -f snesrecomp/cmake/SnesAndroidDependencies.cmake
+          test -f snesrecomp/runner/src/desktop/android_host.c
+          git submodule status --recursive
+      - name: Check build input availability
+        env:
+          ROM_TOKEN: ${{ secrets.GWED_ROM_TOKEN }}
+          ROM_REPO: ${{ vars.GWED_ROM_REPO }}
+          ROM_ASSET_ID: ${{ vars.GWED_ROM_ASSET_ID }}
+        run: |
+          if [ -z "$ROM_TOKEN" ] || [ -z "$ROM_REPO" ] || [ -z "$ROM_ASSET_ID" ]; then
+            echo "::notice::ROM source not configured. Native build is gated."
+          fi
+  native:
+    needs: preflight
+    if: ${{ vars.GWED_ROM_REPO != '' && vars.GWED_ROM_ASSET_ID != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install host build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake build-essential pkg-config
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          sdkmanager --install 'ndk;28.2.13676358'
+      - name: Obtain private verified ROM
+        env:
+          ROM_TOKEN: ${{ secrets.GWED_ROM_TOKEN }}
+          ROM_REPO: ${{ vars.GWED_ROM_REPO }}
+          ROM_ASSET_ID: ${{ vars.GWED_ROM_ASSET_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$ROM_TOKEN"
+          python3 android/ci_rom.py "$RUNNER_TEMP/gwed-original.sfc"
+      - name: Compile AArch64 library
+        run: |
+          python3 android/build_native.py --rom "$RUNNER_TEMP/gwed-original.sfc" --ndk "$ANDROID_HOME/ndk/28.2.13676358" --build-dir "$RUNNER_TEMP/gwed-native" --cache "$RUNNER_TEMP/gwed-cache" --jobs 2
+      - name: Inspect Android ELF
+        run: |
+          set -euo pipefail
+          READELF="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          LIB="$RUNNER_TEMP/gwed-native/libmain.so"
+          "$READELF" -h -d -l -W "$LIB"
+          "$READELF" --dyn-syms -W "$LIB" | awk '$NF=="SDL_main" && $7!="UND" {found=1} END {exit !found}'
+          "$READELF" -lW "$LIB" | python3 -c 'import sys; a=[int(l.split()[-1],16) for l in sys.stdin if l.lstrip().startswith("LOAD ")]; assert a and all(x>=16384 for x in a), a'
+      - name: Remove private inputs and generated build files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/gwed-original.sfc" "$RUNNER_TEMP/gwed-native" "$RUNNER_TEMP/gwed-cache"
