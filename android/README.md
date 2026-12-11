@@ -22,6 +22,12 @@ The script validates the original ROM, invokes host-side code generation, then u
 - A04: test title screen, story and versus matches, sound, pause/resume, saves, widescreen, localization, flash reduction and frame pacing; test native ARM64 on physical hardware.
 - A05: audit optional netplay and shader compatibility, APK signing, release packaging and desktop regression checks.
 
-Keep desktop main unchanged. Preserve original ROM identity and existing title gameplay hooks. Prefer shared SDL3 Android host over importing an older title-specific SDL2 runtime; DKC2 Android is a reference for mobile UX, not a drop-in engine replacement. No feature is claimed working until validated.
+Keep desktop main unchanged. Preserve original ROM identity and existing title gameplay hooks. Use the pinned shared engine Android dependency path (SDL2 2.32.8 and portable presenter) rather than the desktop-default SDL3 path for A01. DKC2 Android is a reference for mobile UX, not a drop-in engine replacement. SDL3 can be evaluated after a working baseline. No feature is claimed working until validated.
 
 Reference: https://github.com/RetroPortingToolKit/snesrecomp and https://github.com/deivid22srk/DKC2-Android-Port/blob/main/docs/PORT_ANDROID.md
+
+## A01 checkpoint — 2026-12-12
+
+User-supplied ROM ZIP: inspected locally; extracted member is headerless, 2097152 bytes, CRC32 C0AECDCA, SHA-256 dd94308d822636c6ddf73c5e2644c84f2eb8fb4d9201150fc5f37d44d6f423f1. All match title identity. No ROM or generated source uploaded.
+
+Verified title gitlinks: engine 72cecbd6fd27aeaed5e37686eeff3e81044f8e0f; UI 5faf8cddbc67d370453f8783d52b4cd438c08dd4. Engine revision includes Android host/presenter, SnesAndroidDependencies.cmake and tools/build_android.py. Android dependency lock adapted from F-ZeroForever commit 824a410d3e65a0ce889d5bd5faa034dc02609941; MIT notice in THIRD_PARTY_FZERO_LICENSE.txt. No dependency pin change. NDK build and APK remain unverified: local execution sandbox lacks Android NDK, Rust and network access. Run using a configured external build host with private ROM; do not publish the ROM. Netplay dependencies and SDL_main symbol still require actual link and ELF inspection.

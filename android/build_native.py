@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -64,6 +63,11 @@ def main():
         "--rom", rom, "--build-dir", build, "--cache", cache,
         "--profile", "release", "--purpose", "player", "--jobs", a.jobs,
         "--cmake", a.cmake, "--generate-only")
+    # Match the pinned engine Android packaging path and source hashes.
+    sys.path.insert(0, str(engine / "tools"))
+    from build_android import fetch
+    dependencies = cache / "android-dependencies"
+    fetch(ROOT / "android/sources.json", dependencies)
     metadata = json.loads((ROOT / "title.json").read_text())
     generated = build / metadata.get("generated_dir", "generated")
     if not (generated / "funcs.h").is_file():
@@ -77,7 +81,8 @@ def main():
         "-DSNESRECOMP_BUILD_PROFILE=release", "-DSNESRECOMP_BUILD_PURPOSE=player",
         "-DSNESRECOMP_ENGINE_PATH=hle", "-DSNESRECOMP_GENERATED_DIR=" + str(generated),
         "-DSNESRECOMP_SELECTED_EXECUTABLE=" + TARGET,
-        "-DSNESRECOMP_SDL_BACKEND=SDL3")
+        "-DSNESRECOMP_ANDROID_DEPENDENCIES=" + str(dependencies),
+        "-DSNESRECOMP_SDL_BACKEND=SDL2")
     run(a.cmake, "--build", build, "--target", TARGET, "--parallel", a.jobs)
     library = build / "libmain.so"
     with library.open("rb") as f:

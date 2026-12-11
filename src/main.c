@@ -1,4 +1,7 @@
 /* Gundam title identity, display policy and accessibility hook. */
+#ifdef __ANDROID__
+#include <SDL_main.h>
+#endif
 #include "desktop/host_main.h"
 #include "desktop/config.h"
 #include "snesrecomp_rom_identity.h"
