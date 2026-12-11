@@ -1,6 +1,6 @@
 # Gundam Wing Endless Duel — Android port
 
-Status: experimental native build driver only. No APK or gameplay test yet.
+Status: native CI and experimental APK packaging committed. No native binary or gameplay test yet.
 
 ## A01: ARM64 cross-build
 
@@ -36,4 +36,4 @@ Verified title gitlinks: engine 72cecbd6fd27aeaed5e37686eeff3e81044f8e0f; UI 5fa
 
 The Android ARM64 Actions workflow runs a ROM-free source preflight on branch pushes. To run the gated native build, set repository variables GWED_ROM_REPO (private owner/repo) and GWED_ROM_ASSET_ID (numeric release asset ID), and repository Actions secret GWED_ROM_TOKEN (read-only access to the private repo). The original ZIP or .sfc stays private; the retrieval script verifies the identity and refuses public ROM repositories. If the workflow does not appear in the manual run menu, it has not been added to the default branch; a new android-port push triggers it. Do not expose the token or commit ROM data.
 
-The workflow builds the ARM64 library, checks SDL_main and ELF page alignment, stages native libraries and title mod assets, compiles a debug APK using JDK 17 / Gradle 8.9 / AGP 8.7.3, verifies the APK signature and ZIP alignment, and uploads only the APK and SHA256SUMS. The initial launcher imports and validates the extracted headerless original .sfc into app-private storage. First gameplay test requires a physical controller; touch controls, fullscreen behavior, saves, localization and netplay remain untested. No compiled APK has yet been verified. Keep main unchanged.
+The workflow builds the ARM64 library, checks SDL_main and ELF page alignment, stages native libraries and title mod assets, compiles a debug APK using JDK 17 / Gradle 8.9 / AGP 8.7.3, verifies the APK signature and ZIP alignment, and optionally uploads only the APK and SHA256SUMS when repository variable GWED_UPLOAD_DEBUG_APK=true. This fork is public, so artifact upload is disabled by default. Enable it only if you accept that others may access the resulting APK. The initial launcher imports and validates the extracted headerless original .sfc into app-private storage. First gameplay test requires a physical controller; touch controls, fullscreen behavior, saves, localization and netplay remain untested. No compiled APK has yet been verified. Keep main unchanged.

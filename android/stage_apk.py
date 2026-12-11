@@ -38,7 +38,7 @@ def main():
         shutil.copyfile(src,libs/name)
     java=cache/"android-dependencies/SDL/android-project/app/src/main/java/org/libsdl"
     shutil.copytree(java,out/"java/org/libsdl")
-    shutil.copytree(ROOT/"mods/preloaded/packages",out/"assets/mods/packages")
+    shutil.copytree(ROOT/"mods/preloaded/packages",out/"assets/mods/preloaded/packages")
     # Verify package inputs do not accidentally contain a ROM.
     for f in out.rglob("*"):
         if f.is_file() and f.suffix.lower() in (".sfc",".smc",".rom",".zip"):

@@ -1,5 +1,6 @@
 /* Gundam title identity, display policy and accessibility hook. */
 #ifdef __ANDROID__
+#undef SDL_MAIN_HANDLED
 #include <SDL_main.h>
 #endif
 #include "desktop/host_main.h"

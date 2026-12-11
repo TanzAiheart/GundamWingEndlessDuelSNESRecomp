@@ -37,7 +37,7 @@ public final class LauncherActivity extends Activity {
       new Thread(()->{
         try {
           if(!valid(rom)) throw new IOException("Import the correct ROM first");
-          copyAssets("mods/packages",new File(getFilesDir(),"mods/packages"));
+          copyAssets("mods/preloaded/packages",new File(getFilesDir(),"mods/preloaded/packages"));
           runOnUiThread(()->{refresh(); startActivity(new Intent(this,GameActivity.class));});
         } catch(Exception e){runOnUiThread(()->{refresh();status.setText(e.getMessage());});}
       }).start();

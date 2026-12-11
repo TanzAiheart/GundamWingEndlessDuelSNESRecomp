@@ -91,6 +91,7 @@ jobs:
           cd "$RUNNER_TEMP/gwed-deliver"
           sha256sum *.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
+        if: ${{ vars.GWED_UPLOAD_DEBUG_APK == 'true' }}
         with:
           name: GWED-Android-arm64-debug
           path: ${{ runner.temp }}/gwed-deliver/
