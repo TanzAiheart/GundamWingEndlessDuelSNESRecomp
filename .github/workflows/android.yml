@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - name: Check pinned sources and build script
         run: |
-          python3 -m py_compile android/build_native.py
+          python3 -m py_compile android/build_native.py android/ci_rom.py android/stage_apk.py
           python3 -m json.tool android/sources.json >/dev/null
           test -f snesrecomp/tools/build_android.py
           test -f snesrecomp/cmake/SnesAndroidDependencies.cmake
@@ -44,13 +44,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
       - name: Install host build tools
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build cmake build-essential pkg-config
           rustup toolchain install stable --profile minimal
           rustup default stable
-          sdkmanager --install 'ndk;28.2.13676358'
+          sdkmanager --install 'ndk;28.2.13676358' 'platforms;android-35' 'build-tools;35.0.0'
       - name: Obtain private verified ROM
         env:
           ROM_TOKEN: ${{ secrets.GWED_ROM_TOKEN }}
@@ -71,6 +79,23 @@ jobs:
           "$READELF" -h -d -l -W "$LIB"
           "$READELF" --dyn-syms -W "$LIB" | awk '$NF=="SDL_main" && $7!="UND" {found=1} END {exit !found}'
           "$READELF" -lW "$LIB" | python3 -c 'import sys; a=[int(l.split()[-1],16) for l in sys.stdin if l.lstrip().startswith("LOAD ")]; assert a and all(x>=16384 for x in a), a'
+      - name: Stage and package Android APK
+        run: |
+          python3 android/stage_apk.py --build "$RUNNER_TEMP/gwed-native" --cache "$RUNNER_TEMP/gwed-cache" --ndk "$ANDROID_HOME/ndk/28.2.13676358" --output "$RUNNER_TEMP/gwed-apk-input"
+          gradle -p android/apk assembleDebug -PgwedStage="$RUNNER_TEMP/gwed-apk-input" --no-daemon
+          apk=android/apk/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$apk"
+          mkdir -p "$RUNNER_TEMP/gwed-deliver"
+          cp "$apk" "$RUNNER_TEMP/gwed-deliver/GWED-Android-arm64-debug.apk"
+          cd "$RUNNER_TEMP/gwed-deliver"
+          sha256sum *.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GWED-Android-arm64-debug
+          path: ${{ runner.temp }}/gwed-deliver/
+          if-no-files-found: error
+          retention-days: 3
       - name: Remove private inputs and generated build files
         if: always()
-        run: rm -rf "$RUNNER_TEMP/gwed-original.sfc" "$RUNNER_TEMP/gwed-native" "$RUNNER_TEMP/gwed-cache"
+        run: rm -rf "$RUNNER_TEMP/gwed-original.sfc" "$RUNNER_TEMP/gwed-native" "$RUNNER_TEMP/gwed-cache" "$RUNNER_TEMP/gwed-apk-input"

@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+def stage = providers.gradleProperty('gwedStage').orNull
+if (!stage) throw new GradleException('Specify -PgwedStage= with verified staging directory')
+android {
+    namespace 'org.tanzaiheart.gwed'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.tanzaiheart.gwed'
+        minSdk 26
+        targetSdk 35
+        versionCode 11301
+        versionName '0.1.13-android-a01'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    sourceSets.main {
+        java.srcDir file(stage + '/java')
+        jniLibs.srcDir file(stage + '/jniLibs')
+        assets.srcDir file(stage + '/assets')
+    }
+    packaging { jniLibs { useLegacyPackaging = false } }
+}
